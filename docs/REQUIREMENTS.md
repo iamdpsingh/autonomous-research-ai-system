@@ -1,0 +1,29 @@
+# Autonomous Research AI System — full-project requirements
+
+Status: planning; implementation and evaluation pending. Stack, supported providers/data and measurable acceptance thresholds must be established before coding. An initial skeleton or CLI demo alone cannot close this full-project scope.
+
+## Product capability
+
+
+The standalone research product must turn a scoped question into a traceable research plan, source acquisition, explicit hypotheses, bounded experimental/tool execution, analysis, independent verification and reproducible evidence-linked findings. Include resumable research jobs, budgets/deadlines, permitted tools/capabilities, review checkpoints and reporting of uncertainty, negative results and limitations.
+
+Test source authenticity/support, contradictory and circular evidence, fabricated citations/results, hypothesis-to-experiment traceability, reproducibility and evaluator independence. Verify execution isolation, filesystem/network/tool boundaries, cancellation, quota enforcement, failed/stalled tools or agents, checkpoint recovery and required review. Evaluate research quality and completion against independent tasks and rubrics rather than only generated text or successful orchestration. Support claims for scientific, financial, cybersecurity or software domains require corresponding implemented workflows and evaluation evidence; the listed applications are not blanket certifications.
+
+Candidate reuse: 67 experiments, 74 orchestration, 75/76 IAM/audit and optional 82 retrieval once built. Define contracts between 81's trading-specific loop and 83's general research workflow instead of duplicating functionality or assuming an integration.
+
+## Shared release acceptance
+
+
+Each project needs its own supported product scope, usable end-to-end interfaces, installation and operation path, persistent state where applicable, documented contracts, examples and independent acceptance evidence. A library/CLI skeleton, canned demo, untrained model, thin orchestration wrapper, or the original components' bounded local v0.1 gates alone cannot establish full-project completion. Prototype milestones must remain explicitly partial.
+
+Before calling a project complete, record the agreed product/release requirements and demonstrate every required capability. Include:
+
+- Independently reproducible installation, pinned dependencies/configuration, usable user/admin and integration interfaces appropriate to the product, and end-to-end workflows using declared supported sources/models/tools. Record external service prerequisites and mock/synthetic limits.
+- Versioned data/model/index/experiment state, migrations, idempotency/checkpoint/retry behavior, defined failure handling and tested recovery/backup/restore or rollback where applicable.
+- Identity and resource permissions, secrets handling, isolation and least-privilege tool/data access, malicious input/prompt-injection handling, audit trails and model/provider/data licensing records.
+- Independent functional, model-quality and adversarial evaluations, frozen versioned evaluation sets and baselines, explicit acceptance thresholds, regression suites, repeatable CI and real compatible integration tests. Passing software assertions alone is not an empirical-quality result.
+- Measured latency/throughput/cost/resource limits under declared workloads, health/telemetry, failure and recovery drills, operational runbooks, release notes and a reproducible deployment path in an agreed test environment. Do not infer production readiness at an untested scale or topology.
+- User/developer documentation, supported/deferred features, source/evidence-linked reports and the exact tested commit. Record the verified public repository URL and completion evidence centrally only when available.
+
+A suitable user interface may be a web application, CLI, API/SDK, or combination selected from real user workflows. This scope update does not silently select a stack or authorize live trading, public service deployment, third-party messaging, production credentials or arbitrary external actions. Those remain separately scoped operational actions.
+
