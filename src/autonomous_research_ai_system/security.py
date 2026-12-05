@@ -11,6 +11,7 @@ import re
 import secrets
 import shutil
 import sqlite3
+import tempfile
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -296,23 +297,60 @@ class ResearchDatabase:
         os.chmod(dest / "audit_hmac.key", 0o600)
         return dest
 
-    def restore(self, backup_dir: Path | str) -> None:
-        src = Path(backup_dir)
-        src_db = src / "research.db"
-        src_key = src / "audit_hmac.key"
-        if not src_db.exists() or not src_key.exists():
-            raise ResearchError("Incomplete backup directory")
-        tmp_db = self.root / "research.db.restore"
-        with closing(sqlite3.connect(src_db)) as s, closing(sqlite3.connect(tmp_db)) as d:
-            s.backup(d)
-        os.chmod(tmp_db, 0o600)
-        shutil.move(tmp_db, self.db_path)
-        shutil.copy2(src_key, self.hmac_key_path)
-        os.chmod(self.hmac_key_path, 0o600)
-        self._hmac_key = self.hmac_key_path.read_bytes()
-        ok, _ = verify_audit_chain(self)
-        if not ok:
-            raise ResearchError("Restored backup failed audit chain verification")
+    def restore(self, backup_dir: str | Path) -> dict:
+        """Validate a private snapshot before atomically restoring this workspace's DB.
+
+        The existing audit key stays in place. Cross-workspace/key rotation restores
+        are rejected rather than attempting a non-atomic two-file replacement.
+        """
+        src_dir = Path(backup_dir)
+        bak_db = src_dir / "research.db"
+        bak_key = src_dir / "audit_hmac.key"
+        if any(p.is_symlink() or not p.is_file() for p in (bak_db, bak_key)):
+            raise ResearchError("Missing backup files")
+        backup_key = bak_key.read_bytes()
+        if not hmac.compare_digest(backup_key, self._hmac_key):
+            raise ResearchError("Backup audit key does not match this workspace")
+        with tempfile.TemporaryDirectory(prefix=".restore-", dir=self.root) as directory:
+            stage = ResearchDatabase(directory)
+            try:
+                with (
+                    closing(
+                        sqlite3.connect(bak_db.absolute().as_uri() + "?mode=ro", uri=True)
+                    ) as src,
+                    closing(sqlite3.connect(stage.db_path)) as dst,
+                ):
+                    src.backup(dst)
+                    if dst.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                        raise ResearchError("Backup database integrity failure")
+                    if dst.execute("PRAGMA foreign_key_check").fetchall():
+                        raise ResearchError("Backup foreign-key integrity failure")
+                    if dst.execute("PRAGMA user_version").fetchone()[0] != 1:
+                        raise ResearchError("Incompatible backup schema version")
+                    schema_query = (
+                        "SELECT type, name, tbl_name, sql FROM sqlite_master "
+                        "WHERE name NOT GLOB 'sqlite_*' ORDER BY type, name"
+                    )
+                    with closing(sqlite3.connect(":memory:")) as expected:
+                        expected.executescript(SCHEMA)
+                        if (
+                            dst.execute(schema_query).fetchall()
+                            != expected.execute(schema_query).fetchall()
+                        ):
+                            raise ResearchError("Incompatible backup schema")
+                stage._hmac_key = backup_key
+                if not verify_audit_chain(stage)[0]:
+                    raise ResearchError("Backup audit chain integrity failure")
+                # SQLite backup publishes in a single destination transaction. No
+                # live DB/key file is touched until all staging checks have passed.
+                with (
+                    closing(sqlite3.connect(stage.db_path)) as src,
+                    closing(sqlite3.connect(self.db_path)) as dst,
+                ):
+                    src.backup(dst)
+            except sqlite3.DatabaseError as exc:
+                raise ResearchError("Invalid backup database") from exc
+        return None
 
 
 def verify_audit_chain(db_store: ResearchDatabase) -> tuple[bool, int]:

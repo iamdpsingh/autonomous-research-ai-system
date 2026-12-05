@@ -37,3 +37,8 @@ It runs completely standalone offline on deterministic/local datasets and tool s
    - Python SDK (`ResearchOrchestrator`, `ResearchVerifier`, `ResearchDatabase`, `AuthStore`, `export_hypotheses_for_trading_agent`)
    - FastAPI HTTP service (`create_app`)
    - CLI (`research-ai`)
+
+
+## Restore safety correction — 2026-12-05
+
+Restore validates a private staging snapshot (SQLite integrity, foreign keys, exact schema/version and HMAC audit chain) before publishing the database through SQLite's transactional backup API. Invalid backups and interrupted publication leave the live database and audit key unchanged. Restore accepts backups belonging to the existing audit-key identity; it never swaps the live key as part of database publication. A backup with a different key is rejected. Disaster recovery on a new host requires securely provisioning the original private audit key before opening the workspace. Keep keys and backups outside Git.
