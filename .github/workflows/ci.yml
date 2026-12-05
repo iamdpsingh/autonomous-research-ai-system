@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Lint and format check
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Run unit and integration tests with coverage
+        run: uv run pytest -q --cov=autonomous_research_ai_system --cov-fail-under=90
+      - name: Run smoke and frozen benchmark checks
+        run: |
+          uv run python scripts/smoke.py
+          uv run python scripts/benchmark.py
+      - name: Security audit and wheel build
+        run: |
+          uv run pip-audit
+          uv build

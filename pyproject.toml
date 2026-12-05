@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "autonomous-research-ai-system"
+version = "0.2.0"
+description = "Autonomous Research AI System: standalone traceable research planner, bounded experiment executor, checkpoint recovery, and independent verifier."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Dhruv Pratap Singh" }]
+urls = { Homepage = "https://github.com/iamdpsingh/autonomous-research-ai-system", Repository = "https://github.com/iamdpsingh/autonomous-research-ai-system" }
+dependencies = [
+    "fastapi>=0.115.0,<1.0",
+    "uvicorn>=0.32.0,<1.0",
+    "pydantic>=2.9.0,<3.0",
+    "numpy>=2.1.0,<3.0",
+    "scipy>=1.14.0,<2.0",
+    "scikit-learn>=1.5.0,<2.0",
+]
+
+[project.scripts]
+research-ai = "autonomous_research_ai_system.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3,<10.0",
+    "pytest-cov>=6.0.0,<8.0",
+    "httpx>=0.28.0,<1.0",
+    "ruff>=0.8.0,<1.0",
+    "pip-audit>=2.7.0,<3.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/autonomous_research_ai_system"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+branch = false
+source = ["autonomous_research_ai_system"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
