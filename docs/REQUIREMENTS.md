@@ -1,6 +1,11 @@
 # Autonomous Research AI System — full-project requirements
 
-Status: a bounded v0.2 implementation exists and software gates pass; broader full-project acceptance remains pending. These requirements are not a certification of completion. See the central 2026-12-05 defect-fix verification for exact tested sources and supported limits.
+Status (`v1.0.0`): Core v1.0.0 architecture and interfaces are implemented — including pluggable reasoning providers (`DeterministicResearchProvider` offline default and `OpenAICompatibleProvider`), topological-wave DAG planning (`standard` and `deep`/`multi_branch` profiles plus `build_adaptive_followup_step`), multi-format workspace parsing and hybrid BM25 + TF-IDF retrieval with claim/contradiction/cycle graphs, 14 allowlisted domain/statistical tools with an AST-validated subprocess Python sandbox, independent re-execution verification, SQLite schema v2 with atomic v1 → v2 migration and restore safety, RBAC token rotation, SSE event streaming, metrics, an offline-capable Web Research Workbench UI, and extended CLI.
+
+**External Prerequisites & Scope Limits**:
+- **Offline/Deterministic Default**: Out of the box, the system operates standalone and offline using `DeterministicResearchProvider` and local workspace/inline datasets without external LLM API keys.
+- **Optional External Services**: Live LLM reasoning requires configuring an external OpenAI-compatible endpoint (`RESEARCH_LLM_PROVIDER=openai`, `RESEARCH_LLM_BASE_URL`, `RESEARCH_LLM_API_KEY`); in offline CI/tests, `OpenAICompatibleProvider` behavior (JSON mode, retries, secret scrubbing, fallback) is verified via `httpx.MockTransport`. Remote retrieval via `HTTPProvenanceSourceAdapter` requires a running Project 82 (`advanced-rag-system`) HTTPS endpoint and explicit host allowlisting.
+- **Operational Scope**: No live trading, public multi-tenant service deployment, or unapproved external side effects are authorized by this repository. Release sign-off requires running the acceptance gates documented in [EVALUATION.md](EVALUATION.md) on the target commit.
 
 ## Product capability
 
@@ -26,4 +31,3 @@ Before calling a project complete, record the agreed product/release requirement
 - User/developer documentation, supported/deferred features, source/evidence-linked reports and the exact tested commit. Record the verified public repository URL and completion evidence centrally only when available.
 
 A suitable user interface may be a web application, CLI, API/SDK, or combination selected from real user workflows. This scope update does not silently select a stack or authorize live trading, public service deployment, third-party messaging, production credentials or arbitrary external actions. Those remain separately scoped operational actions.
-

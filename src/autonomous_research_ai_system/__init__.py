@@ -1,8 +1,43 @@
 """Autonomous Research AI System (Project 83)."""
 
 from .api import create_app
-from .executor import ALLOWED_TOOLS, ResearchBudget, ResearchOrchestrator, ResearchReport
-from .planner import HypothesisSpec, PlanStep, ResearchPlan, build_research_plan
+from .executor import (
+    ALLOWED_TOOLS,
+    ResearchBudget,
+    ResearchJob,
+    ResearchOrchestrator,
+    ResearchReport,
+    run_sandboxed_tool,
+)
+from .models import (
+    SUPPORTED_DOMAINS,
+    SUPPORTED_TASK_TYPES,
+    DeterministicResearchProvider,
+    ModelResponse,
+    ModelUsage,
+    OpenAICompatibleProvider,
+    ResearchModelProvider,
+    build_model_provider,
+)
+from .planner import (
+    SUPPORTED_WORKFLOW_PROFILES,
+    HypothesisSpec,
+    PlanStep,
+    ResearchPlan,
+    build_adaptive_followup_step,
+    build_research_plan,
+    topological_waves,
+    validate_dag,
+)
+from .retrieval import (
+    SUPPORTED_SOURCE_EXTENSIONS,
+    HybridRetriever,
+    chunk_source_text,
+    detect_citation_cycles,
+    detect_contradictions,
+    extract_claims,
+    parse_workspace_source,
+)
 from .security import (
     AuthError,
     AuthStore,
@@ -12,14 +47,17 @@ from .security import (
     SecurityPolicyError,
     resolve_workspace_path,
     sanitize_source_text,
+    scan_prompt_injection,
     validate_remote_url,
     verify_audit_chain,
 )
+from .tools import TOOL_SCHEMAS, validate_sandbox_ast
 from .verifier import (
     HTTPProvenanceSourceAdapter,
     ResearchVerifier,
     VerificationResult,
     export_hypotheses_for_trading_agent,
+    export_research_bundle,
 )
 
 __all__ = [
@@ -27,23 +65,48 @@ __all__ = [
     "AuthError",
     "AuthStore",
     "BudgetExceededError",
+    "DeterministicResearchProvider",
     "HTTPProvenanceSourceAdapter",
+    "HybridRetriever",
     "HypothesisSpec",
+    "ModelResponse",
+    "ModelUsage",
+    "OpenAICompatibleProvider",
     "PlanStep",
     "ResearchBudget",
     "ResearchDatabase",
     "ResearchError",
+    "ResearchJob",
+    "ResearchModelProvider",
     "ResearchOrchestrator",
     "ResearchPlan",
     "ResearchReport",
     "ResearchVerifier",
+    "SUPPORTED_DOMAINS",
+    "SUPPORTED_SOURCE_EXTENSIONS",
+    "SUPPORTED_TASK_TYPES",
+    "SUPPORTED_WORKFLOW_PROFILES",
     "SecurityPolicyError",
+    "TOOL_SCHEMAS",
     "VerificationResult",
+    "build_adaptive_followup_step",
+    "build_model_provider",
     "build_research_plan",
+    "chunk_source_text",
     "create_app",
+    "detect_citation_cycles",
+    "detect_contradictions",
     "export_hypotheses_for_trading_agent",
+    "export_research_bundle",
+    "extract_claims",
+    "parse_workspace_source",
     "resolve_workspace_path",
+    "run_sandboxed_tool",
     "sanitize_source_text",
+    "scan_prompt_injection",
+    "topological_waves",
+    "validate_dag",
     "validate_remote_url",
+    "validate_sandbox_ast",
     "verify_audit_chain",
 ]

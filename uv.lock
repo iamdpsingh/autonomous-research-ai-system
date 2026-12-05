@@ -35,10 +35,11 @@ wheels = [
 
 [[package]]
 name = "autonomous-research-ai-system"
-version = "0.2.0"
+version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "numpy" },
     { name = "pydantic" },
     { name = "scikit-learn" },
@@ -48,7 +49,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx" },
     { name = "pip-audit" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -58,6 +58,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115.0,<1.0" },
+    { name = "httpx", specifier = ">=0.28.0,<1.0" },
     { name = "numpy", specifier = ">=2.1.0,<3.0" },
     { name = "pydantic", specifier = ">=2.9.0,<3.0" },
     { name = "scikit-learn", specifier = ">=1.5.0,<2.0" },
@@ -67,7 +68,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "httpx", specifier = ">=0.28.0,<1.0" },
     { name = "pip-audit", specifier = ">=2.7.0,<3.0" },
     { name = "pytest", specifier = ">=9.0.3,<10.0" },
     { name = "pytest-cov", specifier = ">=6.0.0,<8.0" },
