@@ -37,3 +37,9 @@ A suitable user interface may be a web application, CLI, API/SDK, or combination
 Use a numeric vector or two independent groups with 2–100,000 finite observations each, absolute magnitude at most 1e100, an unsigned 64-bit integer seed and 20–10,000 integer resamples. Resamples times combined observations must fit 10 million draws per sampling phase. Invalid inputs fail before sampling. Reduce the resample count or choose a smaller documented cohort if over budget. No observations are silently discarded.
 
 Sampling uses batches of up to 65,536 indices or one complete row when larger. Treatment draws precede control draws to preserve seeded results. The single-vector null uses sign flips and assumes symmetry. Group permutation assumes exchangeability. Serial dependence requires a separate time-series method. Run `uv run --locked pytest tests/test_bootstrap_bounds.py` to compare both paths against full-array references.
+
+## Complete reports and negative evidence
+
+A candidate report must represent each stored hypothesis exactly once. Omissions, duplicates, unknown hypotheses, nonfinite or malformed effect sizes, and absent uncertainty disclosures prevent verification. The requirement to disclose negative or uncertain results is derived from stored research findings and source contradictions. It remains in force even if the report omits the relevant hypothesis. Strict finite comparison also applies to independently recomputed effect sizes and p-values.
+
+Run `RESEARCH_LLM_PROVIDER=deterministic uv run --locked pytest tests/test_report_completeness.py` for omission and malformed report cases. Run `RESEARCH_LLM_PROVIDER=deterministic uv run --locked python scripts/benchmark.py` for the existing frozen 12-task software benchmark. These cases validate report structure and traceability, while empirical evaluation on independent research corpora remains a separate requirement.

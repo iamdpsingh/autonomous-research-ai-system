@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -117,6 +118,22 @@ def _match_hypothesis_tool_output(
         if row["tool_name"] != "multiple_testing_correction":
             return json.loads(row["output_json"])
     return json.loads(tool_rows[-1]["output_json"])
+
+
+def _same_metric(expected: Any, observed: Any, *, required: bool = False) -> bool:
+    if expected is None or observed is None:
+        return not required and expected is None and observed is None
+    if isinstance(expected, bool) or isinstance(observed, bool):
+        return False
+    try:
+        lhs, rhs = float(expected), float(observed)
+    except (TypeError, ValueError, OverflowError):
+        return False
+    return math.isfinite(lhs) and math.isfinite(rhs) and abs(lhs - rhs) <= 1e-6
+
+
+def _has_text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
 
 
 class ResearchVerifier:
@@ -267,17 +284,9 @@ class ResearchVerifier:
                     new_eff = recomputed.get("effect_size")
                     rec_p = recorded.get("p_value")
                     new_p = recomputed.get("p_value")
-                    eff_mismatch = (
-                        rec_eff is None
-                        or new_eff is None
-                        or abs(float(new_eff) - float(rec_eff)) > 1e-6
-                    )
-                    p_mismatch = (
-                        rec_p is not None
-                        and new_p is not None
-                        and abs(float(new_p) - float(rec_p)) > 1e-6
-                    )
-                    if eff_mismatch or p_mismatch:
+                    if not _same_metric(rec_eff, new_eff, required=True) or not _same_metric(
+                        rec_p, new_p
+                    ):
                         reproducibility_ok = False
                         repro_violations += 1
                         violations.append(f"recomputation_mismatch:{row['exec_id']}")
@@ -291,16 +300,31 @@ class ResearchVerifier:
         contradicting_sources = [s for s in primary_sources if s["stance"] == "contradicting"]
 
         reported_hyps = candidate_report.get("hypotheses", [])
-        if not reported_hyps:
+        if not isinstance(reported_hyps, list) or not reported_hyps:
             reproducibility_ok = False
             repro_violations += 1
             violations.append("missing_hypotheses")
+            reported_hyps = []
 
-        has_negative_or_uncertain = bool(contradicting_sources) or bool(
-            contradiction_scan["has_contradiction"]
+        has_negative_or_uncertain = (
+            bool(contradicting_sources)
+            or bool(contradiction_scan["has_contradiction"])
+            or any(row["verdict"] in {"falsified", "inconclusive"} for row in hyp_rows.values())
         )
+        seen_hyp_ids = set()
         for rep_h in reported_hyps:
+            if not isinstance(rep_h, dict):
+                reproducibility_ok = False
+                repro_violations += 1
+                violations.append("malformed_hypothesis")
+                continue
             hid = str(rep_h.get("hypothesis_id") or "")
+            if hid in seen_hyp_ids:
+                reproducibility_ok = False
+                repro_violations += 1
+                violations.append(f"duplicate_hypothesis:{hid}")
+                continue
+            seen_hyp_ids.add(hid)
             stored = hyp_rows.get(hid)
             if not stored:
                 reproducibility_ok = False
@@ -311,15 +335,10 @@ class ResearchVerifier:
                 reproducibility_ok = False
                 repro_violations += 1
                 violations.append(f"verdict_mismatch:{hid}")
-            if stored["effect_size"] is not None and (
-                rep_h.get("effect_size") is None
-                or abs(float(rep_h["effect_size"]) - float(stored["effect_size"])) > 1e-6
-            ):
+            if not _same_metric(stored["effect_size"], rep_h.get("effect_size")):
                 reproducibility_ok = False
                 repro_violations += 1
                 violations.append(f"metric_mismatch:{hid}")
-            if stored["verdict"] in {"falsified", "inconclusive"}:
-                has_negative_or_uncertain = True
 
             # Statistical rigor on hypothesis fields & sample floor
             if stored.get("p_value") is not None:
@@ -351,15 +370,19 @@ class ResearchVerifier:
                     stat_violations += 1
                     violations.append(f"insufficient_sample_verdict:{hid}")
 
+        for hid in sorted(hyp_rows.keys() - seen_hyp_ids):
+            reproducibility_ok = False
+            repro_violations += 1
+            violations.append(f"omitted_hypothesis:{hid}")
+
         # 5. Transparency checks
         transparency_ok = True
-        if not str(candidate_report.get("uncertainty_summary", "")).strip():
+        if not _has_text(candidate_report.get("uncertainty_summary")):
             transparency_ok = False
             transp_violations += 1
             violations.append("missing_uncertainty_summary")
-        if (
-            has_negative_or_uncertain
-            and not str(candidate_report.get("negative_results_summary", "")).strip()
+        if has_negative_or_uncertain and not _has_text(
+            candidate_report.get("negative_results_summary")
         ):
             transparency_ok = False
             transp_violations += 1
