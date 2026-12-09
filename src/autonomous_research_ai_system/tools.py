@@ -486,22 +486,44 @@ def _run_walk_forward_backtest(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _run_bootstrap_ci(payload: dict[str, Any]) -> dict[str, Any]:
-    seed = int(payload.get("seed", 42))
-    n_boot = int(payload.get("n_boot", 500))
-    if n_boot < 20:
-        raise ResearchError("bootstrap_ci requires n_boot >= 20")
+    seed = payload.get("seed", 42)
+    n_boot = payload.get("n_boot", 500)
+    if type(seed) is not int or not 0 <= seed < 2**64:
+        raise ResearchError("bootstrap_ci requires an unsigned 64-bit seed")
+    if type(n_boot) is not int or not 20 <= n_boot <= 10000:
+        raise ResearchError("bootstrap_ci requires 20 to 10000 integer resamples")
+    has_two = "treatment" in payload or "control" in payload
+    if has_two and "values" in payload:
+        raise ResearchError("Ambiguous bootstrap inputs")
+    names = ("treatment", "control") if has_two else ("values",)
+    samples = []
+    for name in names:
+        raw = payload.get(name)
+        if not isinstance(raw, (list, tuple)) or not 2 <= len(raw) <= 100000:
+            raise ResearchError("Expected 2 to 100000 observations per group")
+        if any(type(x) not in (int, float) or not -1e100 <= x <= 1e100 for x in raw):
+            raise ResearchError("Expected bounded finite numeric observations")
+        samples.append(np.asarray(raw, dtype=float))
+    if n_boot * sum(map(len, samples)) > 10_000_000:
+        raise ResearchError("Bootstrap work budget exceeded")
     rng = np.random.default_rng(seed)
 
-    has_two = "treatment" in payload and "control" in payload
+    def batches(size):
+        step = max(1, 65536 // size)
+        for offset in range(0, n_boot, step):
+            yield slice(offset, min(offset + step, n_boot))
+
+    def means(sample):
+        result = np.empty(n_boot)
+        for part in batches(len(sample)):
+            indices = rng.integers(0, len(sample), size=(part.stop - part.start, len(sample)))
+            result[part] = np.mean(sample[indices], axis=1)
+        return result
+
     if has_two:
-        treat = np.asarray(payload["treatment"], dtype=float)
-        ctrl = np.asarray(payload["control"], dtype=float)
-        if len(treat) < 2 or len(ctrl) < 2:
-            raise ResearchError("bootstrap_ci requires >= 2 samples in treatment and control")
+        treat, ctrl = samples
         obs_diff = float(np.mean(treat) - np.mean(ctrl))
-        t_idx = rng.integers(0, len(treat), size=(n_boot, len(treat)))
-        c_idx = rng.integers(0, len(ctrl), size=(n_boot, len(ctrl)))
-        boot_stats = np.mean(treat[t_idx], axis=1) - np.mean(ctrl[c_idx], axis=1)
+        boot_stats = means(treat) - means(ctrl)
 
         pooled = np.concatenate([treat, ctrl])
         n_t = len(treat)
@@ -515,15 +537,14 @@ def _run_bootstrap_ci(payload: dict[str, Any]) -> dict[str, Any]:
         n_samples = int(min(len(treat), len(ctrl)))
         effect = obs_diff
     else:
-        vals = np.asarray(payload.get("values", []), dtype=float)
-        if len(vals) < 2:
-            raise ResearchError("bootstrap_ci requires >= 2 values or treatment/control groups")
+        vals = samples[0]
         obs_mean = float(np.mean(vals))
-        idx = rng.integers(0, len(vals), size=(n_boot, len(vals)))
-        boot_stats = np.mean(vals[idx], axis=1)
-        signs = rng.choice(np.array([-1.0, 1.0]), size=(n_boot, len(vals)))
-        perm_means = np.mean(vals * signs, axis=1)
-        extreme = int(np.sum(np.abs(perm_means) >= abs(obs_mean) - 1e-12))
+        boot_stats = means(vals)
+        extreme = 0
+        for part in batches(len(vals)):
+            signs = rng.choice(np.array([-1.0, 1.0]), size=(part.stop - part.start, len(vals)))
+            perm_means = np.mean(vals * signs, axis=1)
+            extreme += int(np.sum(np.abs(perm_means) >= abs(obs_mean) - 1e-12))
         p_val = (extreme + 1.0) / (n_boot + 1.0)
         n_samples = int(len(vals))
         effect = obs_mean

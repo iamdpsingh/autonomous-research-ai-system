@@ -227,8 +227,8 @@ def _adapt_payload_for_tool(
             adapted = {"values": primary_ds["observations"]}
         else:
             adapted = dict(primary_ds)
-        adapted["seed"] = int(primary_ds.get("seed", 42))
-        adapted["n_boot"] = int(primary_ds.get("n_boot", 500))
+        adapted["seed"] = primary_ds.get("seed", 42)
+        adapted["n_boot"] = primary_ds.get("n_boot", 500)
         return adapted, payload_source_ids
 
     if tool_name == "mann_whitney_u":
