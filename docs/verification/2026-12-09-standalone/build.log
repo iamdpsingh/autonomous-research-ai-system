@@ -1,0 +1,5 @@
+[wheel]
+dist/autonomous_research_ai_system-1.0.0-py3-none-any.whl
+
+[sdist]
+dist/autonomous_research_ai_system-1.0.0.tar.gz
