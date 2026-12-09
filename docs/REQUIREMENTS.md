@@ -31,3 +31,9 @@ Before calling a project complete, record the agreed product/release requirement
 - User/developer documentation, supported/deferred features, source/evidence-linked reports and the exact tested commit. Record the verified public repository URL and completion evidence centrally only when available.
 
 A suitable user interface may be a web application, CLI, API/SDK, or combination selected from real user workflows. This scope update does not silently select a stack or authorize live trading, public service deployment, third-party messaging, production credentials or arbitrary external actions. Those remain separately scoped operational actions.
+
+## Bootstrap resource and reproducibility contract
+
+Use a numeric vector or two independent groups with 2–100,000 finite observations each, absolute magnitude at most 1e100, an unsigned 64-bit integer seed and 20–10,000 integer resamples. Resamples times combined observations must fit 10 million draws per sampling phase. Invalid inputs fail before sampling. Reduce the resample count or choose a smaller documented cohort if over budget. No observations are silently discarded.
+
+Sampling uses batches of up to 65,536 indices or one complete row when larger. Treatment draws precede control draws to preserve seeded results. The single-vector null uses sign flips and assumes symmetry. Group permutation assumes exchangeability. Serial dependence requires a separate time-series method. Run `uv run --locked pytest tests/test_bootstrap_bounds.py` to compare both paths against full-array references.
