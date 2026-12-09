@@ -236,3 +236,11 @@ provider = OpenAICompatibleProvider(
 Owned and maintained by **Dhruv Pratap Singh**. [GitHub](https://github.com/iamdpsingh) · [LinkedIn](https://in.linkedin.com/in/dhruvpratapsingh30) · [Portfolio](https://iamdpsingh.vercel.app/).
 
 [MIT License](LICENSE). Profile attribution adds no restrictions to the MIT terms. Third-party dependencies, datasets and examples retain their own terms.
+
+## Audit key recovery
+
+Create each backup in a new private directory. Reusing a destination or redirecting it through a symlink fails. Store backups securely because they include the audit key. A partial backup directory after an interruption should be set aside and a fresh destination used.
+
+The database and its original 32-byte key must stay together. If either is missing, stop the service and recover the original pair from trusted storage. Keep the key private (0600). Never substitute a newly generated key. An open session rejects key changes. Reopen and verify the audit chain after recovery. This check cannot authenticate a replacement database and key supplied together by a compromised host.
+
+Run `uv run --locked pytest tests/test_key_integrity.py tests/test_restore_regressions.py` for key-loss, permissions, overwrite and recovery checks.

@@ -445,6 +445,10 @@ class ResearchDatabase:
 
     def _init_storage(self) -> None:
         fresh = not self.db_path.exists()
+        if self.root.is_symlink() or self.hmac_key_path.is_symlink() or self.db_path.is_symlink():
+            raise ResearchError("Workspace symlink rejected")
+        if fresh == self.hmac_key_path.exists():
+            raise ResearchError("Incomplete database/key pair. Recover the original workspace.")
         if fresh:
             fd = _open_private_file(self.db_path, 0o600)
             os.close(fd)
@@ -454,7 +458,7 @@ class ResearchDatabase:
             fd = _open_private_file(self.hmac_key_path, 0o600)
             with os.fdopen(fd, "wb") as f:
                 f.write(secrets.token_bytes(32))
-        self._hmac_key = self.hmac_key_path.read_bytes()
+        self._hmac_key = self._read_key()
         if fresh:
             with closing(sqlite3.connect(self.db_path)) as db:
                 db.executescript(SCHEMA)
@@ -505,10 +509,32 @@ class ResearchDatabase:
                 raise
             return True
 
+    def _read_key(self):
+        path = self.hmac_key_path
+        if self.root.is_symlink() or path.is_symlink() or not path.is_file():
+            raise ResearchError("Private audit key required")
+        info = path.stat()
+        if info.st_mode & 0o077 or info.st_size != 32:
+            raise ResearchError("Invalid audit key mode or size")
+        with path.open("rb") as stream:
+            key = stream.read(33)
+        if len(key) != 32:
+            raise ResearchError("Invalid audit key")
+        return key
+
+    def _check_storage(self):
+        if (
+            self.db_path.is_symlink()
+            or not self.db_path.is_file()
+            or self.db_path.stat().st_mode & 0o077
+        ):
+            raise ResearchError("Database security invariant violated")
+        if not hmac.compare_digest(self._read_key(), self._hmac_key):
+            raise ResearchError("Audit key changed while workspace was open")
+
     @contextmanager
     def transaction(self):
-        if self.db_path.is_symlink() or self.db_path.stat().st_mode & 0o077:
-            raise ResearchError("Database security invariant violated")
+        self._check_storage()
         with closing(sqlite3.connect(self.db_path, timeout=10)) as db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys=ON")
@@ -544,8 +570,11 @@ class ResearchDatabase:
         return verify_audit_chain(self)
 
     def backup(self, dest_dir: Path | str) -> Path:
+        self._check_storage()
         dest = Path(dest_dir)
-        dest.mkdir(parents=True, exist_ok=True)
+        if dest.is_symlink() or dest.exists():
+            raise ResearchError("Backup requires a new directory")
+        dest.mkdir(parents=True, mode=0o700)
         dest_db = dest / "research.db"
         with (
             closing(sqlite3.connect(self.db_path)) as src,
@@ -563,11 +592,16 @@ class ResearchDatabase:
         The existing audit key stays in place. Cross-workspace/key rotation restores
         are rejected rather than attempting a non-atomic two-file replacement.
         """
+        self._check_storage()
         src_dir = Path(backup_dir)
+        if src_dir.is_symlink():
+            raise ResearchError("Backup directory symlink rejected")
         bak_db = src_dir / "research.db"
         bak_key = src_dir / "audit_hmac.key"
         if any(p.is_symlink() or not p.is_file() for p in (bak_db, bak_key)):
             raise ResearchError("Missing backup files")
+        if bak_key.stat().st_size != 32 or bak_key.stat().st_mode & 0o077:
+            raise ResearchError("Invalid backup key")
         backup_key = bak_key.read_bytes()
         if not hmac.compare_digest(backup_key, self._hmac_key):
             raise ResearchError("Backup audit key does not match this workspace")
@@ -603,6 +637,7 @@ class ResearchDatabase:
                         ]
                         if actual_rows != expected_rows:
                             raise ResearchError("Incompatible backup schema")
+                stage.hmac_key_path.write_bytes(backup_key)
                 stage._hmac_key = backup_key
                 if not verify_audit_chain(stage)[0]:
                     raise ResearchError("Backup audit chain integrity failure")
