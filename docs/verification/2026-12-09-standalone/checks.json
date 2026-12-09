@@ -1,0 +1,82 @@
+{
+  "status": "VERIFIED_LOCAL_MATRIX",
+  "component_id": 83,
+  "base_commit": "77a0414d715f6d3ab4b39d85e53f0197a572cff8",
+  "full_project_acceptance": "OPEN",
+  "operating_scope": "local, free public sources/free tiers, deterministic models by default",
+  "tests_py312": 29,
+  "coverage_py312": 93.3727442439328,
+  "checks": [
+    {
+      "check": "lint",
+      "command": [
+        "$PROJECT/.venv/bin/ruff",
+        "check",
+        "."
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "format",
+      "command": [
+        "$PROJECT/.venv/bin/ruff",
+        "format",
+        "--check",
+        "."
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "smoke",
+      "command": [
+        "$PROJECT/.venv/bin/python",
+        "scripts/smoke.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "benchmark",
+      "command": [
+        "$PROJECT/.venv/bin/python",
+        "scripts/benchmark.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "build",
+      "command": [
+        "$WORKSPACE/option-pricer/.venv/bin/python",
+        "-m",
+        "hatchling",
+        "build",
+        "-t",
+        "wheel",
+        "-t",
+        "sdist"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "source_files": {
+    "src/autonomous_research_ai_system/__init__.py": "a071ca036e86d6608eeabe18732e99ebccb0dae0fef058935c4fd6e840f5ed58",
+    "src/autonomous_research_ai_system/api.py": "c27ca9bab9b706f65a90334e3d70d8514e0a12467018ceb4e6b819691d7129e4",
+    "src/autonomous_research_ai_system/cli.py": "c852035925f1617d9d6db4be693a620b849e9dd104a77278ee410813c399211b",
+    "src/autonomous_research_ai_system/executor.py": "0dd44aab8319aa0da80471c59935d145011f2ec99bbb4ea5a0b8aacea3aa58a3",
+    "src/autonomous_research_ai_system/models.py": "7a5732fcbae5d2a89dc2a17d9c25d6e6834976986c8ddb2f5116c26732aa41eb",
+    "src/autonomous_research_ai_system/planner.py": "f7f4097f557f7820346b79f27e4e566e6e0fd0c144cdb17f7bb6fdb9945b8d2f",
+    "src/autonomous_research_ai_system/retrieval.py": "50f3e7a1d96687eadde8d9f9adc54bf562470b6cd5845a951b503c54d2cbcf53",
+    "src/autonomous_research_ai_system/security.py": "0d94ec7df4485213c632e7cf29dc3fba18746534d62d01019bd160474d5b2908",
+    "src/autonomous_research_ai_system/tools.py": "a8bf746d3bd6471edb5d84c2eef326753fd3c29bfc086943fcb86e495f85adfa",
+    "src/autonomous_research_ai_system/ui.py": "1204f1533e06bbda6f9bd5efb4634164341645cf204c4f4c2e542138d8b08c12",
+    "src/autonomous_research_ai_system/verifier.py": "0963cca7c4a1e64b434bb21c0814739bcc04aa3c9ef81daed2ccb358c9b026a3",
+    "tests/test_research.py": "b7333f46751f7e48253e9e0e6dde32bb266f154baa6e493cadd02f7e9ce11a71",
+    "tests/test_restore_regressions.py": "2a309ac0dce04adc2e5d23ab38b8df4b407c2938d5f8a14bd0b42a0dec501649",
+    "tests/test_v1_advanced.py": "c49b16df2987d8d4c56665c3fc433350869c8c0322993edcba497f92778ee62b",
+    "pyproject.toml": "a3d690984ce3635d9b8a5c013f629db2ed4536237347fbdf0ec4a7c26d032883",
+    "uv.lock": "ef83aefe3f689ffb5a3972a9fefcf298075573a628ebc0faceb776e8dbe128ca"
+  },
+  "source_tree_sha256": "dde662336eac3870fc580f15cf15f677d9c49a4194297d8bc958ce55e53912c5",
+  "python313_status": "PASS",
+  "note": "Original staging commands use portable path placeholders. The 3.13 suite ran on the checkout. Provider qualification remains open.",
+  "tests_py313": 29
+}

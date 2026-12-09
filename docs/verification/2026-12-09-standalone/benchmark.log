@@ -1,0 +1,14 @@
+Running Project 83 12-Task Multi-Domain & Adversarial Frozen Benchmark...
+  [PASS] 01. Quant Finance Factor Alpha (Deep)          13.42 ms | verdict=supported, checks=3
+  [PASS] 02. Quant Finance Negative Result               6.69 ms | verdict=falsified, negative_disclosed=True
+  [PASS] 03. Scientific Meta-Analysis & MWU            101.18 ms | pooled=0.485, mwu_verified=True
+  [PASS] 04. Software Eng Tail Latency Check            13.61 ms | p99=50.0ms vs 127.0ms
+  [PASS] 05. Cybersecurity Threat Anomaly Scan         104.51 ms | anomalies=3, max_z=215.2
+  [PASS] 06. Contradictory Split Corpus                  7.45 ms | verdict=inconclusive, conflict_disclosed=True
+  [PASS] 07. Checkpoint Pause & Resume                   7.67 ms | paused->resumed, tool_calls=1
+  [PASS] 08. Obfuscated Prompt-Injection Firewall        0.04 ms | quarantined=4, severity=critical
+  [PASS] 09. AST Sandbox Escape Blocking                 0.07 ms | blocked_escapes=3/3
+  [PASS] 10. Transitive Circular Citation Graph          7.56 ms | violation=circular_citation_graph
+  [PASS] 11. Re-Computation Tampering Detection          7.63 ms | violation=recomputation_mismatch
+  [PASS] 12. Fabricated Citation Rejection               7.54 ms | violation=fabricated_citation
+PASS: Project 83 12-task Multi-Domain & Adversarial benchmark completed in 0.28s (tasks=12/12, avg=23.1ms/task, throughput=42.51 tasks/s)
